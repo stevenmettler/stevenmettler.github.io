@@ -1,0 +1,372 @@
+/* Homepage: "Intaglio". An engraved plate, a catalogue of works, a journal. */
+
+.root {
+  --oyster: #e2e0da; /* paper: grey with a little warmth */
+  --ink: #000; /* engraving ink */
+  --graphite: #55534f; /* secondary text */
+  --hair: #b9b6ae;
+  --intaglio: #22347a; /* banknote blue: serial numbers and links only */
+
+  container-type: inline-size;
+  min-height: 100vh;
+  background: var(--oyster);
+  color: var(--ink);
+  font-family: var(--font-newsreader), Georgia, serif;
+  font-size: 18px;
+  line-height: 1.55;
+  font-variation-settings: "opsz" 16;
+}
+
+:global(html[data-theme="dark"]) .root {
+  --oyster: #161615;
+  --ink: #ebe8e1;
+  --graphite: #9c988f;
+  --hair: #3a3833;
+  --intaglio: #9fb0ee;
+}
+
+.page {
+  max-width: 1440px;
+  margin: 0 auto;
+}
+
+.root a {
+  color: inherit;
+}
+
+.root :focus-visible {
+  outline: 1px solid var(--intaglio);
+  outline-offset: 3px;
+}
+
+.lab {
+  font-family: var(--font-archivo), "Helvetica Neue", Arial, sans-serif;
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.serial {
+  color: var(--intaglio);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- the plate ---------- */
+
+.plateWrap {
+  padding: 14px;
+}
+
+.plate {
+  position: relative;
+  margin: 4px;
+  aspect-ratio: 16 / 9;
+  max-height: calc(100svh - 70px);
+  width: calc(100% - 8px);
+  border: 1px solid var(--ink);
+  outline: 1px solid var(--ink);
+  outline-offset: 3px;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+.plateCanvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  color: var(--ink);
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.corner {
+  position: absolute;
+  z-index: 2;
+  padding: 12px 14px;
+  pointer-events: none;
+}
+
+.corner a,
+.corner span {
+  background: var(--oyster);
+  padding: 1px 3px;
+}
+
+.corner a {
+  pointer-events: auto;
+  text-decoration: none;
+}
+
+.corner a:hover {
+  color: var(--intaglio);
+}
+
+.tr {
+  top: 0;
+  right: 0;
+  text-align: right;
+}
+
+.bl {
+  bottom: 0;
+  left: 0;
+}
+
+.br {
+  bottom: 0;
+  right: 0;
+  text-align: right;
+}
+
+.nav {
+  display: flex;
+  gap: 14px;
+}
+
+.hint {
+  color: var(--intaglio);
+}
+
+.hintTouch {
+  display: none;
+}
+
+@media (hover: none) {
+  .hintHover {
+    display: none;
+  }
+
+  .hintTouch {
+    display: inline;
+  }
+}
+
+/* ---------- rows: fashion grid, book voice ---------- */
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(120px, 1fr) 3fr;
+  gap: 12px 24px;
+  padding: clamp(28px, 5cqi, 48px) 18px;
+  border-bottom: 1px solid var(--ink);
+}
+
+.first {
+  margin-top: 22px;
+  border-top: 1px solid var(--ink);
+}
+
+.rowLabel {
+  padding-top: 0.5em;
+}
+
+.row p,
+.row ul {
+  margin: 0;
+  padding: 0;
+}
+
+.lede {
+  max-width: 24em;
+  font-size: clamp(23px, 3.3cqi, 32px);
+  line-height: 1.22;
+  font-variation-settings: "opsz" 48;
+  text-wrap: pretty;
+}
+
+.lede + p {
+  max-width: 36em;
+  margin-top: 16px;
+  color: var(--graphite);
+}
+
+/* ---------- works ---------- */
+
+.worksHead {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 18px;
+  border-bottom: 1px solid var(--ink);
+}
+
+.works {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  border-bottom: 1px solid var(--ink);
+}
+
+.work {
+  display: block;
+  padding: 10px 10px 12px;
+  border-right: 1px solid var(--ink);
+  text-decoration: none;
+}
+
+.work:last-child {
+  border-right: 0;
+}
+
+.workPlate {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  border: 1px solid var(--ink);
+}
+
+.workCanvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  color: var(--ink);
+}
+
+.workTitle {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.workTitle b {
+  font-size: 19px;
+  font-weight: 500;
+  line-height: 1.1;
+  font-variation-settings: "opsz" 24;
+}
+
+.work p {
+  margin: 4px 0 0;
+  font-size: 14.5px;
+  line-height: 1.35;
+  color: var(--graphite);
+}
+
+a.work:hover b {
+  color: var(--intaglio);
+}
+
+.private {
+  margin-left: 6px;
+  color: var(--graphite);
+}
+
+/* ---------- journal ---------- */
+
+.journal {
+  list-style: none;
+}
+
+.journal a {
+  display: grid;
+  grid-template-columns: 64px 1fr auto;
+  align-items: baseline;
+  gap: 14px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--hair);
+  text-decoration: none;
+}
+
+.journal li:first-child a {
+  padding-top: 0;
+}
+
+.postTitle {
+  font-size: 20px;
+}
+
+.journal a:hover .postTitle {
+  color: var(--intaglio);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.postDay {
+  color: var(--graphite);
+}
+
+.empty {
+  color: var(--graphite);
+}
+
+/* ---------- letters ---------- */
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  padding-top: 0.45em;
+}
+
+.links a {
+  border-bottom: 1px solid var(--hair);
+  text-decoration: none;
+}
+
+.links a:hover {
+  border-color: currentColor;
+  color: var(--intaglio);
+}
+
+.footer {
+  padding: 14px 18px 16px;
+  color: var(--graphite);
+}
+
+@container (max-width: 640px) {
+  .plate {
+    aspect-ratio: 4 / 5;
+  }
+
+  .bl {
+    display: none;
+  }
+
+  .nav {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 3px;
+  }
+
+  .row {
+    grid-template-columns: 1fr;
+  }
+
+  .rowLabel {
+    padding-top: 0;
+  }
+
+  .works {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 62%;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .work {
+    scroll-snap-align: start;
+  }
+
+  .journal a {
+    grid-template-columns: 48px 1fr;
+  }
+
+  .postDay {
+    display: none;
+  }
+}
