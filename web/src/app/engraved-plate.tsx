@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Engraving, type EngravingOptions, type PaintMask } from "./engraving";
+import { RipplePicker, type PickerShape } from "./ripple-picker";
+import { PRESET_SHAPES, savedShapesStore, type RippleProfile } from "./ripple-shapes";
 import styles from "./home.module.css";
 
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
@@ -26,7 +28,8 @@ function fontReady(font: string): Promise<unknown> {
 /**
  * Owns one Engraving on a canvas: engraves once `font` has loaded, re-engraves
  * on resize and whenever `seed` or `paintMask` changes, and forwards pointer
- * presses and clicks from the canvas's parent element.
+ * presses and clicks from the canvas's parent element. Clicks ripple in the
+ * shape held by `rippleProfile` (a circle when it is empty).
  */
 function useEngraving(
   canvasRef: React.RefObject<HTMLCanvasElement | null>,
@@ -35,8 +38,10 @@ function useEngraving(
   seed: number,
   animate: boolean,
   font: string,
-) {
+  rippleProfile?: React.RefObject<RippleProfile | null>,
+): React.RefObject<Engraving | null> {
   const reduced = useReducedMotion();
+  const engravingRef = useRef<Engraving | null>(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -44,6 +49,7 @@ function useEngraving(
     if (!canvas || !host) return;
 
     const engraving = new Engraving(canvas, paintMask, options, reduced);
+    engravingRef.current = engraving;
     let disposed = false;
     let ready = false;
 
@@ -58,7 +64,7 @@ function useEngraving(
     const onLeave = () => engraving.release();
     const onDown = (e: PointerEvent) => {
       if ((e.target as Element).closest("a, button")) return;
-      engraving.rippleAt(...local(e));
+      engraving.rippleAt(...local(e), rippleProfile?.current ?? null);
     };
     host.addEventListener("pointermove", onMove);
     host.addEventListener("pointerleave", onLeave);
@@ -86,8 +92,11 @@ function useEngraving(
       host.removeEventListener("pointerleave", onLeave);
       host.removeEventListener("pointerdown", onDown);
       engraving.dispose();
+      engravingRef.current = null;
     };
-  }, [canvasRef, paintMask, options, seed, animate, font, reduced]);
+  }, [canvasRef, paintMask, options, seed, animate, font, reduced, rippleProfile]);
+
+  return engravingRef;
 }
 
 const HERO_OPTIONS: EngravingOptions = {
@@ -149,7 +158,31 @@ export function HeroPlate({
     [name, font, fontFamily],
   );
 
-  useEngraving(canvasRef, paint, HERO_OPTIONS, HERO_SEED, true, font);
+  const saved = useSyncExternalStore(
+    savedShapesStore.subscribe,
+    savedShapesStore.getSnapshot,
+    savedShapesStore.getServerSnapshot,
+  );
+  const shapes = useMemo<PickerShape[]>(
+    () => [...PRESET_SHAPES, ...saved.map((s, i) => ({ id: s.id, label: `Your shape ${i + 1}`, profile: s.profile }))],
+    [saved],
+  );
+  const [selectedId, setSelectedId] = useState(PRESET_SHAPES[0].id);
+  const selected = shapes.find((s) => s.id === selectedId) ?? PRESET_SHAPES[0];
+
+  const profileRef = useRef<RippleProfile | null>(null);
+  useEffect(() => {
+    profileRef.current = selected.id === "circle" ? null : selected.profile;
+  }, [selected]);
+
+  const engravingRef = useEngraving(canvasRef, paint, HERO_OPTIONS, HERO_SEED, true, font, profileRef);
+
+  /** Shows off a shape by rippling it from the middle of the plate. */
+  const demo = (profile: RippleProfile) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    engravingRef.current?.rippleAt(canvas.clientWidth / 2, canvas.clientHeight / 2, profile);
+  };
 
   return (
     <div className={styles.plateWrap}>
@@ -163,6 +196,23 @@ export function HeroPlate({
           </span>
         </div>
       </div>
+      <RipplePicker
+        shapes={shapes}
+        selectedId={selected.id}
+        onSelect={(id) => {
+          setSelectedId(id);
+          const shape = shapes.find((s) => s.id === id);
+          if (shape) demo(shape.profile);
+        }}
+        saved={saved}
+        onSave={(profile) => {
+          const id = `custom-${Date.now().toString(36)}`;
+          savedShapesStore.write([...saved, { id, profile }]);
+          setSelectedId(id);
+          demo(profile);
+        }}
+        onDelete={(id) => savedShapesStore.write(saved.filter((s) => s.id !== id))}
+      />
     </div>
   );
 }

@@ -152,6 +152,195 @@
   }
 }
 
+/* ---------- ripple shapes ---------- */
+
+.picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin: 14px 4px 0;
+}
+
+.shapes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.shapeButton,
+.drawButton {
+  display: inline-grid;
+  place-items: center;
+  height: 32px;
+  border: 1px solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.shapeButton {
+  width: 32px;
+  padding: 0;
+}
+
+.shapeButton:hover {
+  color: var(--intaglio);
+  border-color: var(--intaglio);
+}
+
+.shapeButton[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--oyster);
+  border-color: var(--ink);
+}
+
+.drawButton {
+  padding: 0 10px;
+  border-style: dashed;
+}
+
+.drawButton:hover {
+  color: var(--intaglio);
+  border-color: var(--intaglio);
+}
+
+.dialog {
+  width: min(560px, calc(100vw - 24px));
+  max-height: calc(100vh - 24px);
+  margin: auto;
+  padding: 20px;
+  border: 1px solid var(--ink);
+  outline: 1px solid var(--ink);
+  outline-offset: 3px;
+  background: var(--oyster);
+  color: var(--ink);
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
+
+.dialog button {
+  padding: 6px 10px;
+  border: 1px solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.dialog button:hover:not(:disabled) {
+  color: var(--intaglio);
+  border-color: var(--intaglio);
+}
+
+.dialog button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.dialog .primary {
+  background: var(--ink);
+  color: var(--oyster);
+}
+
+.dialog .primary:hover:not(:disabled) {
+  background: var(--intaglio);
+  color: var(--oyster);
+}
+
+.dialogHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.dialogHead h2 {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 500;
+  font-variation-settings: "opsz" 36;
+}
+
+.dialogNote {
+  margin: 8px 0 16px;
+  font-size: 15.5px;
+  line-height: 1.45;
+  color: var(--graphite);
+}
+
+.padRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.pad {
+  display: block;
+  width: 280px;
+  max-width: 100%;
+  aspect-ratio: 1 / 1;
+  border: 1px solid var(--ink);
+  background-image: radial-gradient(circle, var(--hair) 1px, transparent 1.2px);
+  background-size: 20px 20px;
+  color: var(--ink);
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.preview {
+  display: grid;
+  gap: 8px;
+}
+
+.previewBox {
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  border: 1px solid var(--hair);
+  color: var(--intaglio);
+}
+
+.problem {
+  min-height: 1.4em;
+  margin: 10px 0 6px;
+  font-size: 14.5px;
+  color: var(--intaglio);
+}
+
+.dialogActions {
+  display: flex;
+  gap: 8px;
+}
+
+.savedList {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--hair);
+}
+
+.savedList ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.savedList li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.savedList li button {
+  padding: 3px 6px;
+}
+
 /* ---------- rows: fashion grid, book voice ---------- */
 
 .row {

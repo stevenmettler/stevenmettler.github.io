@@ -6,8 +6,11 @@
  * the canvas; each line rises and thickens where the mask is bright, so the
  * shape appears in relief, the way banknote engravers render portraits.
  * Hovering lifts the lines under the pointer like fabric pressed from below,
- * and a click or tap sends a ripple out through the lines.
+ * and a click or tap sends a ripple out through the lines. A ripple grows as
+ * a scaled copy of its shape (see ripple-shapes.ts).
  */
+
+import { sampleProfile, type RippleProfile } from "./ripple-shapes";
 
 export type PaintMask = (ctx: CanvasRenderingContext2D, width: number, height: number) => void;
 
@@ -35,7 +38,7 @@ export type EngravingOptions = {
 };
 
 type Wave = { freq: number; phase: number; amp: number; tilt: number };
-type Ripple = { x: number; y: number; start: number };
+type Ripple = { x: number; y: number; start: number; profile: RippleProfile | null; min: number; max: number };
 
 const RIPPLE_LIFE_MS = 1800;
 const RIPPLE_WIDTH = 26;
@@ -136,9 +139,20 @@ export class Engraving {
     this.wake();
   }
 
-  rippleAt(x: number, y: number) {
+  /** Sends a ripple from (x, y). Without a profile the ripple is a circle. */
+  rippleAt(x: number, y: number, profile: RippleProfile | null = null) {
     if (this.reducedMotion) return;
-    this.ripples.push({ x, y, start: performance.now() });
+    let min = 1;
+    let max = 1;
+    if (profile) {
+      min = Infinity;
+      max = 0;
+      for (const v of profile) {
+        if (v < min) min = v;
+        if (v > max) max = v;
+      }
+    }
+    this.ripples.push({ x, y, start: performance.now(), profile, min, max });
     if (this.ripples.length > 6) this.ripples.shift();
     this.wake();
   }
@@ -233,7 +247,15 @@ export class Engraving {
     const { ctx, opt, width, height, press } = this;
     const ripples = this.ripples.map((r) => {
       const age = (now - r.start) / 1000;
-      return { x: r.x, y: r.y, radius: age * opt.rippleSpeed, strength: Math.pow(1 - (age * 1000) / RIPPLE_LIFE_MS, 2) };
+      const radius = age * opt.rippleSpeed;
+      return {
+        ...r,
+        radius,
+        strength: Math.pow(1 - (age * 1000) / RIPPLE_LIFE_MS, 2),
+        // Points outside this band can't be near the front, so they skip the angle lookup.
+        near: radius * r.min - 3 * RIPPLE_WIDTH,
+        far: radius * r.max + 3 * RIPPLE_WIDTH,
+      };
     });
     const twoW2 = 2 * RIPPLE_WIDTH * RIPPLE_WIDTH;
     const ink = getComputedStyle(this.canvas).color;
@@ -263,7 +285,12 @@ export class Engraving {
           bump += press.k * Math.exp(-(dx * dx + dy * dy) / pressR2);
         }
         for (const r of ripples) {
-          const d = Math.hypot(x - r.x, y0 - r.y) - r.radius;
+          const dx = x - r.x;
+          const dy = y0 - r.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < r.near || dist > r.far) continue;
+          const front = r.profile ? r.radius * sampleProfile(r.profile, Math.atan2(dy, dx)) : r.radius;
+          const d = dist - front;
           bump += r.strength * Math.exp(-(d * d) / twoW2);
         }
         bump = Math.min(1.4, bump);
