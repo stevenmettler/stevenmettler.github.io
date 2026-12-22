@@ -1,0 +1,1 @@
+DROP TABLE "churning_entries" CASCADE;

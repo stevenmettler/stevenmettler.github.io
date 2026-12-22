@@ -11,6 +11,7 @@ import {
   uniqueIndex,
   bigint,
   numeric,
+  index,
 } from "drizzle-orm/pg-core";
 
 export const posts = pgTable("posts", {
@@ -184,30 +185,69 @@ export const goalSessions = pgTable(
 export type GoalSession = typeof goalSessions.$inferSelect;
 export type NewGoalSession = typeof goalSessions.$inferInsert;
 
-// --- Churning tracker (owner-only, /churning) ----------------------------
+// --- Points tracker (owner-only, /churning) ------------------------------
 
-// One row per money movement worth tracking. A "deposit" is an amount put in
-// at a rate, and its return is derived from the two. A "totals" row is a
-// figure typed in directly, e.g. what an account already held before the
-// tracker existed, so it has no rate. Single-tenant like /goals: the route is
-// gated to the owner in one place, so there is no owner column.
-//
-// Money is integer cents so sums never drift. The rate is a fixed-point
-// numeric (2.3 means 2.3%) rather than a float for the same reason.
-// `earned_cents` is stored, not recomputed on read, so a totals row and a
-// deposit row add up the same way.
-export const churningEntries = pgTable("churning_entries", {
+// One row per rewards account being tracked, e.g. Steven's card and his
+// wife's card. Single-tenant like /goals: the whole route is gated to the
+// owner, so there is no owner column.
+export const pointsAccounts = pgTable("points_accounts", {
   id: serial("id").primaryKey(),
-  kind: text("kind").notNull().default("deposit"),
-  occurredOn: date("occurred_on").notNull(),
-  account: text("account").notNull(),
-  amountCents: bigint("amount_cents", { mode: "number" }).notNull(),
-  ratePercent: numeric("rate_percent", { precision: 9, scale: 4 }),
-  earnedCents: bigint("earned_cents", { mode: "number" }).notNull(),
-  note: text("note"),
+  name: text("name").notNull(),
+  // Points per dollar to assume for a pending transaction at a merchant this
+  // account has never earned at before. "2.3" means 2.3 points per $1.
+  defaultRate: numeric("default_rate", { precision: 9, scale: 4 }).notNull().default("2.3"),
+  // The balance the bank shows, typed in by hand. Posted points should add up
+  // to it; the page flags any difference so a missed transaction is obvious.
+  bankBalance: integer("bank_balance"),
+  bankBalanceOn: date("bank_balance_on"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
-export type ChurningEntry = typeof churningEntries.$inferSelect;
-export type NewChurningEntry = typeof churningEntries.$inferInsert;
+export type PointsAccount = typeof pointsAccounts.$inferSelect;
+
+// One row per card transaction. `points IS NULL` means the bank has not
+// awarded points yet ("Pending pts"); its estimate is derived on read from the
+// merchant's rate rather than stored, so changing a rate re-estimates every
+// pending row at once.
+//
+// Spend is positive cents (the bank shows -$5,000.00 for a $5,000 charge), so
+// a refund is negative spend.
+export const pointsTransactions = pgTable(
+  "points_transactions",
+  {
+    id: serial("id").primaryKey(),
+    accountId: integer("account_id")
+      .notNull()
+      .references(() => pointsAccounts.id, { onDelete: "cascade" }),
+    occurredOn: date("occurred_on").notNull(),
+    merchant: text("merchant").notNull(),
+    category: text("category"),
+    amountCents: bigint("amount_cents", { mode: "number" }).notNull(),
+    points: integer("points"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("points_transactions_account_day").on(table.accountId, table.occurredOn),
+  ]
+);
+
+export type PointsTransaction = typeof pointsTransactions.$inferSelect;
+
+// An explicit points-per-dollar rate for one merchant on one account. Without
+// a row the rate is inferred from that merchant's posted transactions, then
+// falls back to the account's default rate.
+export const pointsMerchantRates = pgTable(
+  "points_merchant_rates",
+  {
+    id: serial("id").primaryKey(),
+    accountId: integer("account_id")
+      .notNull()
+      .references(() => pointsAccounts.id, { onDelete: "cascade" }),
+    merchant: text("merchant").notNull(),
+    rate: numeric("rate", { precision: 9, scale: 4 }).notNull(),
+  },
+  (table) => [unique().on(table.accountId, table.merchant)]
+);
+
+export type PointsMerchantRate = typeof pointsMerchantRates.$inferSelect;

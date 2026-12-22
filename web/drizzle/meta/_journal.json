@@ -57,6 +57,20 @@
       "when": 1797898398544,
       "tag": "0007_soft_ender_wiggin",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797900274440,
+      "tag": "0008_white_nebula",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797900288091,
+      "tag": "0009_peaceful_rafael_vega",
+      "breakpoints": true
     }
   ]
 }
