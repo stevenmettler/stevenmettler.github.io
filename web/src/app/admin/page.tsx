@@ -15,6 +15,7 @@ export default async function AdminPage() {
         <div className={styles.actions}>
           <Link href="/admin/new">+ new post</Link>
           <Link href="/admin/guestbook">guestbook</Link>
+          <Link href="/churning">churning</Link>
           <form action={signOutAction}>
             <button type="submit" className={styles.signOutBtn}>
               sign out
