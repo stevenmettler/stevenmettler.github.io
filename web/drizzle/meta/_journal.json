@@ -50,6 +50,13 @@
       "when": 1785618074576,
       "tag": "0006_faithful_ultimates",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797898398544,
+      "tag": "0007_soft_ender_wiggin",
+      "breakpoints": true
     }
   ]
 }

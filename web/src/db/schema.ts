@@ -9,6 +9,8 @@ import {
   date,
   unique,
   uniqueIndex,
+  bigint,
+  numeric,
 } from "drizzle-orm/pg-core";
 
 export const posts = pgTable("posts", {
@@ -181,3 +183,31 @@ export const goalSessions = pgTable(
 
 export type GoalSession = typeof goalSessions.$inferSelect;
 export type NewGoalSession = typeof goalSessions.$inferInsert;
+
+// --- Churning tracker (owner-only, /churning) ----------------------------
+
+// One row per money movement worth tracking. A "deposit" is an amount put in
+// at a rate, and its return is derived from the two. A "totals" row is a
+// figure typed in directly, e.g. what an account already held before the
+// tracker existed, so it has no rate. Single-tenant like /goals: the route is
+// gated to the owner in one place, so there is no owner column.
+//
+// Money is integer cents so sums never drift. The rate is a fixed-point
+// numeric (2.3 means 2.3%) rather than a float for the same reason.
+// `earned_cents` is stored, not recomputed on read, so a totals row and a
+// deposit row add up the same way.
+export const churningEntries = pgTable("churning_entries", {
+  id: serial("id").primaryKey(),
+  kind: text("kind").notNull().default("deposit"),
+  occurredOn: date("occurred_on").notNull(),
+  account: text("account").notNull(),
+  amountCents: bigint("amount_cents", { mode: "number" }).notNull(),
+  ratePercent: numeric("rate_percent", { precision: 9, scale: 4 }),
+  earnedCents: bigint("earned_cents", { mode: "number" }).notNull(),
+  note: text("note"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export type ChurningEntry = typeof churningEntries.$inferSelect;
+export type NewChurningEntry = typeof churningEntries.$inferInsert;
